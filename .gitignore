@@ -1,0 +1,42 @@
+# Secrets — NEVER commit
+.env
+.env.local
+*.token
+*.pem
+*.key
+
+# Sync output (regenerable from Confluence; not in source control)
+output/
+.confluence-sync/
+state.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# uv
+.uv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/

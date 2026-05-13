@@ -1,0 +1,57 @@
+[project]
+name = "su-kb-mcp"
+version = "0.3.0"
+description = "Syracuse University Confluence knowledge-base MCP server"
+authors = [{ name = "Shahaan Khan" }]
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Internal — Syracuse University ITS" }
+
+dependencies = [
+    "httpx>=0.27,<1",
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2.3,<3",
+    "python-dotenv>=1.0,<2",
+    "beautifulsoup4>=4.12,<5",
+    "markdownify>=0.13,<1",
+    "rich>=13.7,<14",
+    "tenacity>=8.5,<10",
+    "python-frontmatter>=1.1,<2",
+    "anthropic>=0.40,<1",
+    # Phase 3: MCP server framework.
+    # CRITICAL: use the standalone `fastmcp` package from PrefectHQ, NOT
+    # `mcp.server.fastmcp` (the frozen 2024 shim inside the reference SDK).
+    # The standalone library has the auth/middleware/OAuth APIs we need;
+    # the shim does not.
+    "fastmcp>=3.0,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2,<9",
+    "pytest-asyncio>=0.23,<1",
+    "respx>=0.21,<1",
+    "ruff>=0.5,<1",
+]
+
+[project.scripts]
+su-kb = "su_kb_mcp.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/su_kb_mcp"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
