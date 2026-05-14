@@ -136,9 +136,9 @@ async def _sync_one_page(
             if label.get("name")
         ]
         source_url = (
-            f"{str(settings.confluence_base_url).rstrip('/')}/"
+            f"{str(settings.confluence_public_base_url).rstrip('/')}/"
             f"spaces/{space_key}/pages/{page['id']}"
-        )
+            )
 
         frontmatter = build_frontmatter(
             page_id=page["id"],

@@ -21,8 +21,26 @@ class Settings(BaseSettings):
     # ── Confluence auth ──────────────────────────────────────────────────────
     confluence_email: str = Field(...)
     confluence_api_token: SecretStr = Field(...)
-    confluence_base_url: HttpUrl = Field(...)
-
+    confluence_base_url: HttpUrl = Field(
+        ...,
+        description=(
+            "Confluence REST API base URL. Use the api.atlassian.com gateway "
+            "form per Atlassian RFC-35 (e.g., "
+            "https://api.atlassian.com/ex/confluence/<cloud-id>/wiki). "
+            "This is the URL used for all API calls; NOT for human-clickable "
+            "links — see confluence_public_base_url for that."
+        ),
+    )
+    confluence_public_base_url: HttpUrl = Field(
+        default=HttpUrl("https://answers.atlassian.syr.edu/wiki"),
+        description=(
+            "Public-facing Confluence URL used to build source URLs that humans "
+            "(and Claude clients) will click. Distinct from CONFLUENCE_BASE_URL "
+            "which is the api.atlassian.com gateway used for REST calls. The "
+            "gateway URL is correct for API operations (per RFC-35) but returns "
+            "JSON when clicked in a browser, so it's not a useful citation URL."
+        ),
+    )
     # ── Sync scope ───────────────────────────────────────────────────────────
     confluence_spaces: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["ITSAI"],
@@ -137,7 +155,7 @@ class Settings(BaseSettings):
             return [s.strip() for s in v.split(",") if s.strip()]
         return v
 
-    @field_validator("confluence_base_url")
+    @field_validator("confluence_base_url", "confluence_public_base_url")
     @classmethod
     def _no_trailing_slash(cls, v: HttpUrl) -> HttpUrl:
         return HttpUrl(str(v).rstrip("/"))
