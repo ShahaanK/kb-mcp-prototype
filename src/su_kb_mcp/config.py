@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, HttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -27,6 +27,16 @@ class Settings(BaseSettings):
     confluence_spaces: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["ITSAI"],
     )
+    confluence_skip_page_ids: Annotated[list[str], NoDecode] = Field(
+        default_factory=list,
+        description=(
+            "Comma-separated Confluence page IDs to exclude from sync entirely. "
+            "Useful for test pages or known-broken pages that shouldn't reach "
+            "the index. Long-term we'd prefer a Confluence label like "
+            "'do-not-index', but that requires author coordination — page ID "
+            "filtering works today with no author action needed."
+        ),
+    )
 
     # ── I/O paths ────────────────────────────────────────────────────────────
     output_dir: Path = Field(default=Path("./output"))
@@ -36,13 +46,76 @@ class Settings(BaseSettings):
     )
 
     # ── Classifier (Phase 2 — optional) ──────────────────────────────────────
-    anthropic_api_key: SecretStr | None = Field(
-        default=None,
-        description="Anthropic API key for LLM classification. Get one at console.anthropic.com.",
+    anthropic_api_key: SecretStr | None = Field(default=None)
+    classifier_model: str = Field(default="claude-haiku-4-5-20251001")
+
+    # ── MCP server transport (Phase 4) ───────────────────────────────────────
+    mcp_transport: Literal["stdio", "http"] = Field(
+        default="stdio",
+        description="Stdio for local-machine clients; HTTP for remote pilot.",
     )
-    classifier_model: str = Field(
-        default="claude-haiku-4-5-20251001",
-        description="Anthropic model name for classification.",
+    mcp_http_host: str = Field(default="127.0.0.1")
+    mcp_http_port: int = Field(default=8765, ge=1, le=65535)
+
+    # ── MCP authentication (Phase 4) ─────────────────────────────────────────
+    mcp_auth_mode: Literal["off", "jwt"] = Field(
+        default="off",
+        description=(
+            "'off' = no auth, caller fully trusted (only safe over stdio). "
+            "'jwt' = require Bearer JWT validated by JWTVerifier against the "
+            "configured JWKS endpoint. Use 'jwt' for any HTTP transport."
+        ),
+    )
+    mcp_jwks_url: str | None = Field(
+        default=None,
+        description=(
+            "JWKS endpoint URL for the IdP that issues our access tokens. "
+            "Examples: SU SSO (TBD); Entra: "
+            "https://login.microsoftonline.com/<tenant>/discovery/v2.0/keys"
+        ),
+    )
+    mcp_jwt_issuer: str | None = Field(
+        default=None,
+        description="Expected `iss` claim. Entra: https://login.microsoftonline.com/<tenant>/v2.0",
+    )
+    mcp_jwt_audience: str | None = Field(
+        default=None,
+        description=(
+            "Expected `aud` claim. Entra format: api://<client-id>/.default"
+        ),
+    )
+
+    # ── MCP role-to-audience mapping (Phase 4) ───────────────────────────────
+    mcp_roles_claim: str = Field(
+        default="groups",
+        description=(
+            "JWT claim name that carries group/role memberships. "
+            "Entra: 'groups'. Shibboleth: typically 'eduPersonAffiliation'."
+        ),
+    )
+    mcp_internal_its_groups: Annotated[list[str], NoDecode] = Field(
+        default_factory=list,
+        description=(
+            "Comma-separated list of group IDs that grant 'internal-its' access. "
+            "Typically a small list of ITS-staff groups."
+        ),
+    )
+    mcp_staff_groups: Annotated[list[str], NoDecode] = Field(
+        default_factory=list,
+        description=(
+            "Comma-separated list of group IDs that grant 'staff' + 'faculty' "
+            "access (but not internal-its)."
+        ),
+    )
+
+    # ── Dev JWT minting (Phase 4 — dev only) ─────────────────────────────────
+    mcp_dev_jwt_secret: SecretStr | None = Field(
+        default=None,
+        description=(
+            "Symmetric secret for HS256-signed dev JWTs. Only used by "
+            "`su-kb mint-jwt`; never used by the production verifier. Setting "
+            "this in production is a misconfiguration."
+        ),
     )
 
     # ── Operational ──────────────────────────────────────────────────────────
@@ -53,9 +126,13 @@ class Settings(BaseSettings):
 
     # ── Validators ───────────────────────────────────────────────────────────
 
-    @field_validator("confluence_spaces", mode="before")
+    @field_validator(
+        "confluence_spaces", "confluence_skip_page_ids",
+        "mcp_internal_its_groups", "mcp_staff_groups",
+        mode="before",
+    )
     @classmethod
-    def _split_spaces(cls, v: object) -> object:
+    def _split_csv(cls, v: object) -> object:
         if isinstance(v, str):
             return [s.strip() for s in v.split(",") if s.strip()]
         return v
@@ -86,6 +163,37 @@ class Settings(BaseSettings):
         return self.anthropic_api_key is not None and bool(
             self.anthropic_api_key.get_secret_value()
         )
+
+    def validate_mcp_auth_consistency(self) -> list[str]:
+        """Return a list of error messages if the MCP auth config is inconsistent.
+
+        Examples of inconsistency:
+        - HTTP transport with auth_mode=off (would expose tools without auth)
+        - auth_mode=jwt without jwks_url, issuer, or audience
+        - Both staff_groups and internal_its_groups empty (no users can see
+          anything but student-tier content — possibly intended but worth a warning)
+        """
+        errors: list[str] = []
+        if self.mcp_transport == "http" and self.mcp_auth_mode == "off":
+            errors.append(
+                "MCP_TRANSPORT=http with MCP_AUTH_MODE=off is unsafe — "
+                "anyone on the network could call your tools. Set "
+                "MCP_AUTH_MODE=jwt for HTTP."
+            )
+        if self.mcp_auth_mode == "jwt":
+            missing = [
+                name for name, value in [
+                    ("MCP_JWKS_URL", self.mcp_jwks_url),
+                    ("MCP_JWT_ISSUER", self.mcp_jwt_issuer),
+                    ("MCP_JWT_AUDIENCE", self.mcp_jwt_audience),
+                ]
+                if not value
+            ]
+            if missing:
+                errors.append(
+                    f"MCP_AUTH_MODE=jwt requires: {', '.join(missing)}"
+                )
+        return errors
 
 
 def load_settings() -> Settings:

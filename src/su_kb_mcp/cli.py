@@ -61,6 +61,43 @@ def main() -> int:
     sub.add_parser("status", help="Verify configuration, auth, and index health.")
     sub.add_parser("version", help="Print version and exit.")
 
+    # ── eval (Phase 4) ───────────────────────────────────────────────────────
+    eval_p = sub.add_parser(
+        "eval",
+        help="Run the golden query set against the search index and score it.",
+    )
+    eval_p.add_argument(
+        "--queries", type=Path,
+        default=Path("eval/golden_queries.json"),
+        help="Path to the golden-set JSON file. Default: eval/golden_queries.json",
+    )
+    eval_p.add_argument(
+        "--json", action="store_true",
+        help="Emit the full report as JSON instead of a table.",
+    )
+    eval_p.add_argument(
+        "--fail-below", type=float, default=None,
+        help="Exit with code 1 if overall hit@3 falls below this threshold. "
+             "Useful for CI guards (e.g., --fail-below 0.85).",
+    )
+
+    # ── mint-jwt (Phase 4 — dev only) ────────────────────────────────────────
+    mint_p = sub.add_parser(
+        "mint-jwt",
+        help="Mint a dev JWT for local MCP auth testing. Dev use only.",
+    )
+    mint_p.add_argument("--netid", default="szkhan",
+        help="NetID to put in the `sub` claim. Default: szkhan.")
+    mint_p.add_argument(
+        "--role",
+        choices=["student", "staff", "internal-its"],
+        default="student",
+        help="Role tier for the user. Determines which groups are stamped in. "
+             "Default: student.",
+    )
+    mint_p.add_argument("--ttl-minutes", type=int, default=60,
+        help="Token lifetime in minutes. Default: 60.")
+
     args = parser.parse_args()
 
     try:
@@ -85,6 +122,10 @@ def main() -> int:
         return _run_search(settings, args)
     if args.command == "classify":
         return asyncio.run(_run_classify(settings, args))
+    if args.command == "mint-jwt":
+        return _run_mint_jwt(settings, args)
+    if args.command == "eval":
+        return _run_eval(settings, args)
 
     return 0
 
@@ -286,6 +327,173 @@ async def _run_classify(settings: Settings, args) -> int:  # noqa: ANN001
             console.print(f"  • {f}")
 
     return 0 if report.failed == 0 else 1
+
+
+# ── mint-jwt (dev only) ──────────────────────────────────────────────────────
+
+
+def _run_mint_jwt(settings: Settings, args) -> int:  # noqa: ANN001
+    """Mint a development JWT for local MCP auth testing.
+
+    This produces an HS256-signed token. Production uses RS256 + JWKS via
+    FastMCP's JWTVerifier; this is only for local development against a
+    matching dev verifier config.
+
+    Required settings: MCP_DEV_JWT_SECRET, MCP_JWT_ISSUER, MCP_JWT_AUDIENCE.
+    """
+    if not settings.mcp_dev_jwt_secret:
+        console.print(
+            "[red]MCP_DEV_JWT_SECRET not set.[/red] Add a strong random value "
+            "to .env for local-only auth testing."
+        )
+        return 1
+    if not settings.mcp_jwt_issuer or not settings.mcp_jwt_audience:
+        console.print(
+            "[red]MCP_JWT_ISSUER and MCP_JWT_AUDIENCE must both be set[/red] "
+            "to mint a dev JWT (the verifier checks them)."
+        )
+        return 1
+
+    try:
+        import jwt
+    except ImportError:
+        console.print(
+            "[red]PyJWT not installed.[/red] Run `uv sync` to install."
+        )
+        return 1
+
+    from datetime import UTC, datetime, timedelta
+
+    now = datetime.now(UTC)
+    groups: list[str] = []
+    if args.role == "staff":
+        groups = list(settings.mcp_staff_groups)
+        if not groups:
+            console.print(
+                "[yellow]No MCP_STAFF_GROUPS configured — minted token will "
+                "only grant student-tier access.[/yellow]"
+            )
+    elif args.role == "internal-its":
+        groups = list(settings.mcp_internal_its_groups)
+        if not groups:
+            console.print(
+                "[yellow]No MCP_INTERNAL_ITS_GROUPS configured — minted token "
+                "will only grant student-tier access.[/yellow]"
+            )
+
+    payload = {
+        "sub": args.netid,
+        "iss": settings.mcp_jwt_issuer,
+        "aud": settings.mcp_jwt_audience,
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(minutes=args.ttl_minutes)).timestamp()),
+        settings.mcp_roles_claim: groups,
+    }
+    token = jwt.encode(
+        payload,
+        settings.mcp_dev_jwt_secret.get_secret_value(),
+        algorithm="HS256",
+    )
+    console.print(f"[green]Dev JWT (TTL {args.ttl_minutes}min, role={args.role}):[/green]")
+    console.print(token)
+    console.print()
+    console.print(
+        "[dim]Use with curl:[/dim]\n"
+        f"  curl -H 'Authorization: Bearer {token[:40]}...' "
+        f"http://{settings.mcp_http_host}:{settings.mcp_http_port}/..."
+    )
+    return 0
+
+
+# ── eval ─────────────────────────────────────────────────────────────────────
+
+
+def _run_eval(settings: Settings, args) -> int:  # noqa: ANN001
+    """Run the golden query set and print scores."""
+    if not settings.index_db_path.exists():
+        console.print("[red]No index found.[/red] Run [bold]su-kb index[/bold] first.")
+        return 1
+
+    queries_path: Path = args.queries
+    if not queries_path.exists():
+        console.print(f"[red]Queries file not found:[/red] {queries_path}")
+        console.print(
+            "Pass --queries to point at a JSON file, or create "
+            "eval/golden_queries.json with the seed query set."
+        )
+        return 1
+
+    from su_kb_mcp.eval import load_queries_from_json, run_eval
+
+    queries = load_queries_from_json(queries_path)
+    store = IndexStore(settings.index_db_path)
+    report = run_eval(queries, store, k=10)
+
+    if args.json:
+        console.print(report.to_json())
+    else:
+        _render_eval_table(report)
+
+    if args.fail_below is not None and report.hit_at_3_pct < args.fail_below:
+        console.print(
+            f"[red]FAIL: hit@3 {report.hit_at_3_pct:.2%} "
+            f"< threshold {args.fail_below:.2%}[/red]"
+        )
+        return 1
+    return 0
+
+
+def _render_eval_table(report) -> None:  # noqa: ANN001
+    """Pretty-print eval results to the terminal."""
+    summary = Table(title="Eval — summary", show_header=False)
+    summary.add_column("metric", style="cyan")
+    summary.add_column("value")
+    summary.add_row("queries", str(report.total))
+    summary.add_row(
+        "hit@3",
+        f"{report.hit_at_3_pct:.1%} ({report.hits_at_3}/{report.total})",
+    )
+    summary.add_row("MRR@10", f"{report.mrr_at_10:.3f}")
+    console.print(summary)
+
+    cat_table = Table(title="Eval — by category")
+    cat_table.add_column("category", style="cyan")
+    cat_table.add_column("queries", justify="right")
+    cat_table.add_column("hit@3 / no-results", justify="right")
+    cat_table.add_column("MRR@10", justify="right")
+    for cat in sorted(report.by_category):
+        scores = report.by_category[cat]
+        if cat == "negative":
+            cat_table.add_row(
+                cat,
+                str(int(scores["total"])),
+                f"{scores['no_results_rate']:.1%}",
+                "—",
+            )
+        else:
+            cat_table.add_row(
+                cat,
+                str(int(scores["total"])),
+                f"{scores['hit_at_3']:.1%}",
+                f"{scores['mrr_at_10']:.3f}",
+            )
+    console.print(cat_table)
+
+    if report.failures:
+        console.print(f"\n[yellow]Failures ({len(report.failures)}):[/yellow]")
+        for r in report.failures[:20]:
+            expected = sorted(r.query.expected_page_ids) or "[nothing expected]"
+            console.print(
+                f"  [red]✗[/red] [{r.query.category}] {r.query.query!r}"
+            )
+            console.print(
+                f"      expected: {expected}; "
+                f"got top 5: {r.returned_page_ids[:5]}"
+            )
+            if r.query.note:
+                console.print(f"      [dim]note: {r.query.note}[/dim]")
+        if len(report.failures) > 20:
+            console.print(f"  … and {len(report.failures) - 20} more")
 
 
 if __name__ == "__main__":

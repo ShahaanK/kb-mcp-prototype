@@ -261,21 +261,41 @@ class IndexStore:
         *,
         limit: int = 10,
         filter_type: str | None = None,
-        filter_audience: str | None = None,
+        filter_audience: str | list[str] | set[str] | frozenset[str] | None = None,
     ) -> list[SearchHit]:
+        """Full-text search with optional type and audience filters.
+
+        `filter_audience` accepts either a single string (legacy CLI usage) or
+        a collection. When a collection is passed, results match if their
+        classified_audience contains ANY of the requested values (OR semantics).
+        This is how the Phase 4 auth wrapper hard-filters by the user's
+        effective audience set.
+        """
         if not query.strip():
             return []
 
         fts_query = _escape_fts_query(query)
         params: list[object] = [fts_query]
 
-        where_extra = []
+        where_extra: list[str] = []
         if filter_type:
             where_extra.append("p.classified_type = ?")
             params.append(filter_type)
         if filter_audience:
-            where_extra.append("p.classified_audience LIKE ?")
-            params.append(f"%{filter_audience}%")
+            # Normalize to a list of audience strings
+            if isinstance(filter_audience, str):
+                audience_values = [filter_audience]
+            else:
+                audience_values = sorted(set(filter_audience))
+            if audience_values:
+                # OR together: any of the requested audiences may appear in
+                # the page's pipe-delimited classified_audience field.
+                like_clauses = " OR ".join(
+                    ["p.classified_audience LIKE ?"] * len(audience_values)
+                )
+                where_extra.append(f"({like_clauses})")
+                for v in audience_values:
+                    params.append(f"%{v}%")
 
         extra_sql = (" AND " + " AND ".join(where_extra)) if where_extra else ""
         params.append(limit)

@@ -10,6 +10,12 @@ output/
 .confluence-sync/
 state.json
 
+# Search index (regenerable from output/; contains Confluence content)
+.su-kb/
+
+# Claude Code local settings (machine-specific overrides)
+.claude/settings.local.json
+
 # Python
 __pycache__/
 *.py[cod]

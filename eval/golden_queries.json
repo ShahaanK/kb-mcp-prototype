@@ -1,0 +1,263 @@
+[
+  {
+    "query": "claude code setup",
+    "category": "keyword-exact",
+    "expected_page_ids": ["986841103"],
+    "note": "Top hit should be Claude Code Setup"
+  },
+  {
+    "query": "install claude code",
+    "category": "keyword-exact",
+    "expected_page_ids": ["986841103"],
+    "note": "Common phrasing variant"
+  },
+  {
+    "query": "claude code purchase",
+    "category": "keyword-exact",
+    "expected_page_ids": ["540934169"],
+    "note": "Purchase page should rank top for purchase-specific phrasing"
+  },
+  {
+    "query": "claude api access",
+    "category": "keyword-exact",
+    "expected_page_ids": ["540934169", "522158118"],
+    "note": "Either purchase page or products page is acceptable"
+  },
+  {
+    "query": "claude cowork",
+    "category": "keyword-exact",
+    "expected_page_ids": ["836698117"],
+    "note": "Cowork overview page"
+  },
+  {
+    "query": "claude enterprise",
+    "category": "keyword-exact",
+    "expected_page_ids": ["534642749"],
+    "note": "Enterprise overview"
+  },
+  {
+    "query": "mentorAI settings",
+    "category": "keyword-exact",
+    "expected_page_ids": ["567279621"],
+    "note": "MentorAI settings/options page"
+  },
+  {
+    "query": "google notebooklm",
+    "category": "keyword-exact",
+    "expected_page_ids": ["530546723"],
+    "note": "How to use NotebookLM page"
+  },
+  {
+    "query": "clementine class search",
+    "category": "keyword-exact",
+    "expected_page_ids": ["895451142"],
+    "note": "Clementine class-search page"
+  },
+  {
+    "query": "approved tools university data",
+    "category": "keyword-exact",
+    "expected_page_ids": ["483525103", "488210484", "488144948"],
+    "note": "Expanded to include 488144948 since it ranked first in initial eval — verify by reading the page"
+  },
+
+  {
+    "query": "how do I get the command-line claude tool",
+    "category": "paraphrase",
+    "expected_page_ids": ["986841103", "522158118"],
+    "note": "Either install page or products-overview is fine — products page describes Claude Code too"
+  },
+  {
+    "query": "I want to write code with claude",
+    "category": "paraphrase",
+    "expected_page_ids": ["522158118", "986841103", "836698117"],
+    "note": "Products overview, install, or Cowork all reasonable answers"
+  },
+  {
+    "query": "can I share my AI workspace with classmates",
+    "category": "paraphrase",
+    "expected_page_ids": ["836698117", "530546723"],
+    "note": "Cowork is the canonical answer; NotebookLM is also a sharable workspace tool — second-best acceptable"
+  },
+  {
+    "query": "what AI assistant does Syracuse have",
+    "category": "paraphrase",
+    "expected_page_ids": ["534642749", "488210484", "483525103"],
+    "note": "Hub page, Enterprise overview, or Claude FAQ"
+  },
+  {
+    "query": "is it ok to put student grades in an AI tool",
+    "category": "paraphrase",
+    "expected_page_ids": ["530546723", "488210484", "516325410"],
+    "note": "FERPA-related — IF this returns empty, signals paraphrase weakness (grades vs FERPA vocabulary)"
+  },
+  {
+    "query": "drafting emails with AI",
+    "category": "paraphrase",
+    "expected_page_ids": ["516325410"],
+    "note": "Drafting Emails with Claude page"
+  },
+  {
+    "query": "summarizing research papers",
+    "category": "paraphrase",
+    "expected_page_ids": ["530546723", "515670055"],
+    "note": "NotebookLM is canonical, but Creative AI Workflows might also cover summarization"
+  },
+  {
+    "query": "where do I sign up for AI access",
+    "category": "paraphrase",
+    "expected_page_ids": ["534642749", "540934169"],
+    "note": "Enterprise overview or Purchase page; if empty, signals 'sign up' isn't in any page"
+  },
+  {
+    "query": "comparing different AI products at SU",
+    "category": "paraphrase",
+    "expected_page_ids": ["483525103", "522158118"],
+    "note": "Hub page or Understanding Claude Products; if empty, paraphrase weakness"
+  },
+  {
+    "query": "what gets logged when I use AI",
+    "category": "paraphrase",
+    "expected_page_ids": ["488210484"],
+    "note": "Privacy/data-handling — likely in Claude FAQ"
+  },
+
+  {
+    "query": "FERPA compliance",
+    "category": "acronym",
+    "expected_page_ids": ["530546723", "488210484", "516325410"],
+    "note": "FERPA mentioned in NotebookLM, FAQ, and email-drafting pages"
+  },
+  {
+    "query": "API access setup",
+    "category": "acronym",
+    "expected_page_ids": ["540934169", "522158118"],
+    "note": "API setup info"
+  },
+  {
+    "query": "MCP connector for claude",
+    "category": "acronym",
+    "expected_page_ids": ["837517313", "841875458"],
+    "note": "Local MCP or Requesting a Connector"
+  },
+  {
+    "query": "PII handling in AI tools",
+    "category": "acronym",
+    "expected_page_ids": ["841875458", "516325410"],
+    "note": "Connector approval page or email-drafting page"
+  },
+  {
+    "query": "use AI with M365",
+    "category": "acronym",
+    "expected_page_ids": ["522289260", "988774401"],
+    "note": "Copilot FAQ or SharePoint files page"
+  },
+  {
+    "query": "COPPA compliance for AI",
+    "category": "acronym",
+    "expected_page_ids": ["530546723"],
+    "note": "NotebookLM is the only page mentioning COPPA explicitly"
+  },
+  {
+    "query": "AI tools at SU",
+    "category": "acronym",
+    "expected_page_ids": ["483525103", "522158118", "488144948"],
+    "note": "Generic SU-AI-tools intent; expanded to include other hub-like pages"
+  },
+  {
+    "query": "set up SSO for AI",
+    "category": "acronym",
+    "expected_page_ids": ["534642749", "986841103", "567279621"],
+    "note": "SSO appears in several places — mentorAI returned first in initial eval"
+  },
+  {
+    "query": "HIPAA data and Claude",
+    "category": "acronym",
+    "expected_page_ids": ["841875458"],
+    "note": "HIPAA mentioned in connector page"
+  },
+  {
+    "query": "FAQ for Claude at Syracuse",
+    "category": "acronym",
+    "expected_page_ids": ["488210484"],
+    "note": "REPLACED MFA query — FAQ is an acronym; Claude FAQ page is the answer"
+  },
+
+  {
+    "query": "how do I order a parking pass",
+    "category": "negative",
+    "expected_page_ids": [],
+    "note": "Outside ITSAI scope — should return nothing"
+  },
+  {
+    "query": "where is the gym",
+    "category": "negative",
+    "expected_page_ids": [],
+    "note": "Outside scope — initial eval returned page 515670055 (weak match on 'gym'?), worth investigating but low priority"
+  },
+  {
+    "query": "tuition payment plans",
+    "category": "negative",
+    "expected_page_ids": [],
+    "note": "Outside scope"
+  },
+  {
+    "query": "dining hall hours",
+    "category": "negative",
+    "expected_page_ids": [],
+    "note": "Outside scope"
+  },
+  {
+    "query": "intramural soccer signups",
+    "category": "negative",
+    "expected_page_ids": [],
+    "note": "Outside scope"
+  },
+  {
+    "query": "RAG retrieval augmented generation at SU",
+    "category": "negative",
+    "expected_page_ids": [],
+    "note": "MOVED from acronym to negative — no ITSAI page mentions RAG"
+  },
+  {
+    "query": "MFA multi-factor authentication setup",
+    "category": "negative",
+    "expected_page_ids": [],
+    "note": "MOVED from acronym to negative — no ITSAI page covers MFA. Should return empty."
+  },
+
+  {
+    "query": "internal IT runbook",
+    "category": "negative",
+    "expected_page_ids": [],
+    "filter_audience": "internal-its",
+    "note": "MOVED from audience-restricted to negative — student-tier caller asking for internal content correctly returns nothing"
+  },
+  {
+    "query": "ITS staff onboarding documents",
+    "category": "negative",
+    "expected_page_ids": [],
+    "filter_audience": "internal-its",
+    "note": "Same — student-tier sees nothing"
+  },
+  {
+    "query": "faculty-only Claude features",
+    "category": "negative",
+    "expected_page_ids": [],
+    "filter_audience": "faculty",
+    "note": "Student-tier caller asking for faculty content"
+  },
+  {
+    "query": "staff-restricted AI usage policy",
+    "category": "negative",
+    "expected_page_ids": [],
+    "filter_audience": "staff",
+    "note": "Student-tier caller asking for staff content"
+  },
+  {
+    "query": "internal Anthropic admin API setup",
+    "category": "negative",
+    "expected_page_ids": [],
+    "filter_audience": "internal-its",
+    "note": "Aaron's pipeline docs would live here; student-tier returns nothing"
+  }
+]

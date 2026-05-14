@@ -105,6 +105,15 @@ async def _sync_one_page(
     dry_run: bool,
 ) -> None:
     """Fetch, convert, and write a single page."""
+    # Skip pages on the configured skip list (e.g. test pages, broken pages)
+    if discovered.page_id in settings.confluence_skip_page_ids:
+        log.info(
+            "Skipping page %s (%r) — in CONFLUENCE_SKIP_PAGE_IDS",
+            discovered.page_id, discovered.title,
+        )
+        report.pages_skipped += 1
+        return
+
     try:
         page = await client.get_page(discovered.page_id)
     except Exception as e:  # broad — we want to keep going on per-page failures

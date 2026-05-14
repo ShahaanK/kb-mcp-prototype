@@ -1,6 +1,6 @@
 [project]
 name = "su-kb-mcp"
-version = "0.3.0"
+version = "0.4.0"
 description = "Syracuse University Confluence knowledge-base MCP server"
 authors = [{ name = "Shahaan Khan" }]
 readme = "README.md"
@@ -21,9 +21,11 @@ dependencies = [
     # Phase 3: MCP server framework.
     # CRITICAL: use the standalone `fastmcp` package from PrefectHQ, NOT
     # `mcp.server.fastmcp` (the frozen 2024 shim inside the reference SDK).
-    # The standalone library has the auth/middleware/OAuth APIs we need;
-    # the shim does not.
     "fastmcp>=3.0,<4",
+    # Phase 4: dev-JWT minting for local auth testing.
+    # The fastmcp JWTVerifier validates production JWTs against a JWKS endpoint;
+    # this dep is only used by the `su-kb mint-jwt` CLI for local development.
+    "pyjwt[crypto]>=2.8,<3",
 ]
 
 [project.optional-dependencies]
@@ -36,6 +38,7 @@ dev = [
 
 [project.scripts]
 su-kb = "su_kb_mcp.cli:main"
+su-kb-mcp-server = "su_kb_mcp.mcp_server:main"
 
 [build-system]
 requires = ["hatchling"]
