@@ -1,5 +1,66 @@
 # WORKLOG.md
 
+## 2026-05-18 — Demo to Aaron Starr: Endorsement, Public/Admin Tier Pivot, New Investigations (Team)
+
+**Context**: First substantive Aaron review of the joint work. Joint demo with Julian: he covered the Karpathy-inspired file architecture and ingest pipeline; Shahaan covered the MCP service and a live two-query demo from Claude Desktop. Aaron came in with the existing Rovo-backed Atlassian connector as the implicit comparison point.
+
+**Work Completed**:
+- Delivered demo. Julian: Obsidian graph view, raw-mirror principle, wiki synthesis, CLAUDE.md orientation, agentic tool flow (index, hubs, search, page). Shahaan: end-to-end architecture, 85.7% hit@3 numbers, live demo on "How do I install Claude Code at SU?" and a Gemini follow-up, codebase walkthrough including VISION.md and WORKPLAN.md.
+- Aaron probed 16 distinct design areas. Notable ones: page-permission enforcement, version-aware sync, ownership, ginormous/empty page edge cases, AI tagging, cron cadence, Atlassian service-account licensing, VM sizing, model tier for classification, and the head-on connector comparison question.
+- Sent four direct deliverables to Aaron on Teams: checklist of needs, meeting recording, PowerPoints, GitHub repo links (Shahaan's and Julian's).
+- Delegated three investigations to Robert (M12.T1 through M12.T3).
+- Two more investigations queued: Haiku vs Sonnet classification (Shahaan + Julian) and Atlassian connector comparison (whole team).
+
+**Decisions Made**:
+- Public-only for v1 pilot. Page-restriction enforcement deferred to admin tier.
+- Two-tier product strategy formalized: ITS owns the public MCP through and through; departments own admin variants we provide as a template. Validated by Aaron after Shahaan proposed it mid-meeting.
+- Stay on Claude for models. No GPT Nano. University preference and existing Enterprise relationship.
+- Sync cadence leaning weekly or monthly, with version-check optimization to skip unchanged pages. Final number gated on Robert's edit-frequency analysis.
+- AI-tagging investigation goes on the roadmap as low priority. Aaron called it "a small fish."
+- G3 service account direction shifted: Atlassian unlikely to issue one because of per-user licensing. Likely going OAuth 2.0 instead.
+
+**Impact**: Aaron is endorsing and pulling the project toward leadership. Concrete signals: he volunteered to talk to Ryan and Andrew about ownership, committed to chasing the VM, and asked for everything (recording, decks, repos) so he can take another pass. Four of five decision gates moved forward or de-risked in one conversation. The biggest unresolved gap is empirical: we still have not benchmarked our MCP against the existing Rovo connector on the same queries. That is now the highest-leverage artifact for the next Aaron conversation and any Ryan/Andrew pitch.
+
+**Next Steps**:
+- Robert: execute M12.T1, M12.T2, M12.T3
+- Shahaan + Julian: M12.T4 (small Haiku vs Sonnet eval)
+- Team: M12.T5 (connector comparison), once we have parallel access
+- Shahaan: fix stale README timeline; observability primitives; deployment templates
+- Waiting on Aaron: G2 log schema, G4 VM approval, G5 owner conversation outcome
+
+## 2026-05-14 — Demo, Entra ID Confirmed, Julian Repo Review, Weekly Cadence (Shahaan)
+
+**Context**: Demo delivered to team (not yet to Aaron -- that's next week). Aaron responded to SSO question with detailed Entra ID info. Reviewed Julian's su-kb-pipeline repo for integration opportunities. Established weekly reporting cadence.
+
+**Work Completed**:
+- Delivered demo of the full pipeline to team; system performed as expected on live queries
+- Citation URL bug found and fixed: source links were using the API gateway URL instead of `answers.atlassian.syr.edu`
+- Aaron confirmed SU Enterprise Claude uses **Microsoft Entra ID** for SSO (decision gate G1 answered)
+  - JIT provisioning via "Claude Enterprise" enterprise app in Azure
+  - Two groups: "Claude Enterprise" Entra group + "Claude-User-Exceptions" (direct members for visiting faculty, etc.)
+  - SCIM provisioning migration planned (doesn't affect our JWT architecture)
+- Aaron is working on getting a local VM/instance on SU infrastructure for hosting (G4 in progress, waiting on approval)
+- Reviewed Julian's `su-kb-pipeline` repo (https://github.com/julianhernandez2155/su-kb-pipeline)
+  - His chat layer uses full-context prompt caching (entire corpus in system prompt), not FTS5 retrieval
+  - Architectural pivot proposal: agentic tool-surface MCP (Resources + Tools) vs our FTS5+RAG approach
+  - Orientation files concept (CLAUDE.md + index.md) interesting for navigation but unproven at scale
+  - His ingest pipeline handles 15+ macros and ADF fallback -- potential integration with our converter
+  - 110 tests, 14/15 eval queries passing on raw-only corpus
+- Decided to defer hybrid search (M9) -- 85.7% hit@3 is above the bar; paraphrase improvements can wait for real pilot feedback
+- Created weekly status email template (`docs/WEEKLY-STATUS-TEMPLATE.md`) for Friday reports to Aaron
+- Sent first weekly status email to Aaron, including outstanding questions (tenant ID, group claims, log schema, VM status)
+
+**Decisions Made**:
+- Skip hybrid search / embeddings for now. FTS5 at 85.7% is good enough for pilot; if paraphrase becomes a problem, better to fix with real user queries than speculative engineering
+- Entra ID is the IdP. Config comments, docs, and .env.example can be updated to be Entra-specific
+- Weekly Friday emails to Aaron are the communication cadence going forward
+
+**Impact**: Two of five decision gates partially unblocked in one day. G1 (IdP) is confirmed as Entra. G4 (VM) is in motion. Three gates remain open: G2 (log schema), G3 (service account), G5 (post-August owner). Follow-up questions sent to Aaron; manager conversation still needed for G3/G5.
+
+**Next Steps**: Build while waiting -- observability (F7), deployment templates, Entra config hardening. Demo to Aaron next week when he has availability.
+
+---
+
 ## 2026-05-13 — Option B Cleanup: Eval Fix, Test Page Mechanism, Operator Docs (Shahaan)
 
 **Context**: Phase 4 v1 complete (auth scaffolded, eval baseline at 87.8%). Decided to clean up loose ends before pushing forward — categorization bugs in eval, missing operator documentation, no formal report capturing the Phase 3+4 progress.

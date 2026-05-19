@@ -88,16 +88,18 @@
 - [✅] M7.T5 — Generate State-of-Project Word doc v2 for team meeting (Shahaan)
 - [❌] M7.T6 — Apply skip list to deployed env to exclude test pages (Shahaan) — abandoned, user prefers to keep test pages visible during build phase
 
-### Milestone 8: External Asks (Option C) 🚫
-- [ ] M8.T1 — Identify SU's SSO identity provider (decision gate G1) (SU leadership)
-- [ ] M8.T2 — Obtain Aaron Starr's Fabric pipeline log schema (decision gate G2) (Aaron Starr)
-- [ ] M8.T3 — Atlassian read-only service account creation (decision gate G3) (Atlassian admin)
-- [ ] M8.T4 — SU VM provisioning request (decision gate G4) (ITS infrastructure)
-- [ ] M8.T5 — Name ITS owner for sustainability post-August (decision gate G5) (Manager)
-- [ ] M8.T6 — Draft three outreach messages (manager, Aaron, ITS) (Shahaan)
-- [ ] M8.T7 — Send outreach messages (Shahaan)
+### Milestone 8: External Asks (Option C) ⏳
+- [✅] M8.T1 — Identify SU's SSO identity provider (decision gate G1) (Aaron Starr) — **Entra ID confirmed 2026-05-14**; tenant ID and group claims config still pending
+- [⏳] M8.T2 — Obtain Aaron Starr's Fabric pipeline log schema (decision gate G2) (Aaron Starr) — asked in weekly status email 2026-05-14
+- [⏳] M8.T3 — Atlassian read-only service account creation (decision gate G3) (Atlassian admin) — **direction shifted to OAuth 2.0** per Aaron 2026-05-18; Atlassian unlikely to issue a service account because of per-user licensing
+- [⏳] M8.T4 — SU VM provisioning request (decision gate G4) (ITS infrastructure) — Aaron requesting; **sized at 2 vCPU / 4GB RAM / 100GB disk** (confirmed 2026-05-18); waiting on approval
+- [⏳] M8.T5 — Name ITS owner for sustainability post-August (decision gate G5) (Manager + Aaron) — **Aaron opened parallel path through Ryan/Andrew 2026-05-18**; public-tier ownership likely stays with ITS by design
+- [✅] M8.T6 — Draft outreach messages (Shahaan) — weekly email sent to Aaron covering G1/G2/G4; manager conversation pending for G3/G5
+- [✅] M8.T7 — Send outreach messages (Shahaan) — first weekly status email sent 2026-05-14
+- [✅] M8.T8 🆕 — Send post-demo checklist + recording + decks + repo links to Aaron (Shahaan) — sent on Teams 2026-05-18
 
-### Milestone 9: Optional Quality Improvement (Hybrid Search)
+### Milestone 9: Optional Quality Improvement (Hybrid Search) — DEFERRED
+Deferred 2026-05-14. At 85.7% hit@3, FTS5 is above the quality bar for pilot. Paraphrase category (70%) is the known weak spot, but better to fix with real pilot feedback than speculative engineering. If paraphrase becomes a problem, options include: better classifier tags (cheapest), search_kb docstring topic hints (zero-cost), or sqlite-vec embeddings (most complex).
 - [ ] M9.T1 — Choose embedding model (OpenAI text-embedding-3-small vs local) (Shahaan)
 - [ ] M9.T2 — Add sqlite-vec dependency and migration (Shahaan)
 - [ ] M9.T3 — `su-kb embed` CLI to generate page embeddings (Shahaan)
@@ -125,6 +127,31 @@
 - [ ] M11.T8 — Knowledge transfer to named ITS owner (Shahaan + owner)
 - [ ] M11.T9 — Revoke intern's personal API tokens (Shahaan)
 - [ ] M11.T10 — Sustainability plan documented (Shahaan)
+
+### Milestone 12: Demo Follow-Up Investigations 🆕
+
+- [ ] M12.T1 — Page edit-frequency time series (Robert)
+  - M12.T1.a — Investigate Confluence API for page version history: are past versions retrievable, what metadata is available per version
+  - M12.T1.b — Compile version history for ITSAI space (34 pages, multiple versions each)
+  - M12.T1.c — Run time series at yearly (if available), monthly, weekly, daily granularities; share for team cross-reference
+  - M12.T1.d — Repeat M12.T1.b and M12.T1.c for all public spaces
+  - M12.T1.e — Final report with key insight: optimal sync cadence (example framing: "monthly captures 20 changes; weekly only captures 3")
+
+- [ ] M12.T2 — Page-size investigation and hard-limit policy (Robert)
+  - M12.T2.a — Pull page-size metadata + converted .md file size; data can ride alongside M12.T1.d at the public-spaces step
+  - M12.T2.b — Identify top 10-100 largest pages; manual inspection
+  - M12.T2.c — Data analysis to find 90% and 95% size-percentile thresholds
+  - M12.T2.d — Propose hard-limit policy
+  - Note: code pattern lives in Shahaan's and Julian's repos; Robert can point Claude at those to lift the relevant ingestion code
+
+- [ ] M12.T3 — Confluence tag inventory and master-list proposal (Robert; Shahaan or Julian may also touch this while coding, cross-reference welcome)
+  - M12.T3.a — Pull all existing Confluence tags across the corpus
+  - M12.T3.b — Dedupe and count occurrences
+  - M12.T3.c — Propose master tag set: tags appearing more than X times (Robert to recommend X with rationale)
+
+- [ ] M12.T4 — Haiku vs Sonnet classification quality comparison on 10 to 20 pages via OpenRouter (Shahaan + Julian)
+
+- [ ] M12.T5 — Atlassian connector (Rovo) vs SU-KB MCP head-to-head comparison on identical query set (Whole team) — blocked on getting Rovo access for parallel testing
 
 ---
 
@@ -158,7 +185,7 @@
 - (Shahaan) ✅ M5.T10 — Drafted reply to Julian with two questions back (cloud-id verify, auth ownership)
 - (Shahaan) ✅ M5.T11 — Created MIGRATION_gateway_url.md note
 
-### 2026-05-13 (today)
+### 2026-05-13
 - (Shahaan) ✅ M4.* — Phase 3 MCP server complete; verified end-to-end via Claude Code
 - (Shahaan) ✅ M4.T7 — Updated search_kb docstring to require source URL citation
 - (Shahaan) ✅ M6.T1-T8 — Phase 4 auth: JWT scaffold, audience hardening, 16 tests pass
@@ -170,8 +197,32 @@
 - (Shahaan) ✅ M7.T4 — Wrote OPERATIONS.md operator manual
 - (Shahaan) ✅ M7.T5 — Generated State-of-Project Word doc v2
 
+### 2026-05-14
+- (Aaron) ✅ M8.T1 — Confirmed Entra ID as SU's SSO IdP for Enterprise Claude
+- (Aaron) ⏳ M8.T4 — VM provisioning request submitted; waiting on approval
+- (Shahaan) ✅ M8.T6 — Drafted and sent weekly status email to Aaron (covers G1/G2/G4 follow-ups)
+- (Shahaan) ✅ M8.T7 — First weekly status email sent
+- (Shahaan) 🆕 Citation URL bug found in demo and fixed (gateway URL -> human-facing URL)
+- (Shahaan) 🆕 Reviewed Julian's su-kb-pipeline repo; identified architectural pivot proposal and integration points
+- (Shahaan) 🆕 Decided to defer M9 (hybrid search) — 85.7% is above quality bar; revisit based on pilot feedback
+- (Shahaan) 🆕 Created docs/WEEKLY-STATUS-TEMPLATE.md for Friday reporting cadence
+
+### 2026-05-18
+- (Team) ✅ Demo delivered to Aaron Starr (joint with Julian); endorsed
+- (Aaron) 🆕 Public/admin tier product split validated
+- (Aaron) 🔄 M8.T3 — G3 direction shifted to OAuth 2.0 (no service account)
+- (Aaron) ⏳ M8.T4 — VM sized at 2 vCPU / 4GB / 100GB; in motion
+- (Aaron) ⏳ M8.T5 — Parallel ownership conversation opened with Ryan/Andrew
+- (Shahaan) ✅ M8.T8 🆕 — Post-demo deliverables sent on Teams (checklist, recording, decks, repos)
+- (Robert) 🆕 M12.T1, M12.T2, M12.T3 — Investigations assigned
+- (Shahaan + Julian) 🆕 M12.T4 — Haiku vs Sonnet classification eval queued
+- (Team) 🆕 M12.T5 — Connector comparison queued, blocked on Rovo access
+
 ### Upcoming (planned)
-- (Shahaan) M8.T6 — Draft three external outreach messages
-- (Shahaan) M8.T7 — Send messages; begin waiting on responses
-- (Optional) M9.* — Hybrid search if user wants quality bump on paraphrase queries
-- (Blocked on external) M10.* — VM migration once decisions land
+- (Shahaan) Observability primitives (F7): /health, /ready, structured JSON logs, correlation IDs
+- (Shahaan) Deployment templates: systemd unit, nginx config, sync timer
+- (Shahaan) Entra ID config hardening: update .env.example, docs, comments to be Entra-specific
+- (Shahaan) Demo to Aaron (next week, pending his availability)
+- (Shahaan) Manager conversation: G3 (service account) and G5 (post-August owner)
+- (Blocked on Aaron) Entra tenant ID, group claims config, Fabric log schema
+- (Blocked on approval) M10.* — VM migration once provisioning lands
