@@ -57,6 +57,37 @@ def main() -> int:
     cls_p.add_argument("--force", action="store_true",
         help="Re-classify every page regardless of cached version.")
 
+    # ── metadata-recon (Phase M13) ───────────────────────────────────────────
+    recon_p = sub.add_parser(
+        "metadata-recon",
+        help=(
+            "Dump full Confluence metadata for recon (M13). "
+            "Internal-only output — see docs/internal/README.md."
+        ),
+    )
+    recon_group = recon_p.add_mutually_exclusive_group(required=True)
+    recon_group.add_argument(
+        "--page-id",
+        dest="recon_page_id",
+        help="Dump metadata for a single page by ID (M13.T3).",
+    )
+    recon_group.add_argument(
+        "--space",
+        dest="recon_space",
+        help="Dump metadata for every page in a space (M13.T4 — lands next).",
+    )
+    recon_p.add_argument(
+        "--output-dir",
+        dest="recon_output_dir",
+        default="docs/internal/recon",
+        help="Directory for raw JSON dumps (default: docs/internal/recon).",
+    )
+    recon_p.add_argument(
+        "--force",
+        action="store_true",
+        help="Refetch every page even if its cached JSON is up to date.",
+    )
+
     # ── status / version ─────────────────────────────────────────────────────
     sub.add_parser("status", help="Verify configuration, auth, and index health.")
     sub.add_parser("version", help="Print version and exit.")
@@ -122,6 +153,8 @@ def main() -> int:
         return _run_search(settings, args)
     if args.command == "classify":
         return asyncio.run(_run_classify(settings, args))
+    if args.command == "metadata-recon":
+        return asyncio.run(_run_metadata_recon(settings, args))
     if args.command == "mint-jwt":
         return _run_mint_jwt(settings, args)
     if args.command == "eval":
@@ -494,6 +527,134 @@ def _render_eval_table(report) -> None:  # noqa: ANN001
                 console.print(f"      [dim]note: {r.query.note}[/dim]")
         if len(report.failures) > 20:
             console.print(f"  … and {len(report.failures) - 20} more")
+
+
+# ── metadata-recon ───────────────────────────────────────────────────────────
+
+
+async def _run_metadata_recon(settings: Settings, args) -> int:  # noqa: ANN001
+    """M13.T4: dump full Confluence metadata.
+
+    --page-id: dump one page's metadata (T3 path).
+    --space:   walk every page in the space, dump each, aggregate distributions (T4).
+    """
+    import json as _json
+
+    from su_kb_mcp.recon import (
+        ALL_EXPANSIONS_V1,
+        aggregate_distributions,
+        dump_page_metadata,
+        walk_corpus_metadata,
+    )
+
+    output_dir = Path(args.recon_output_dir).resolve()
+
+    async with ConfluenceClient(settings) as client:
+        try:
+            ok = await client.verify_auth()
+        except ConfluenceAuthError as e:
+            console.print(f"[red]Auth failed:[/red] {e}")
+            return 1
+        if not ok:
+            console.print("[red]Auth not OK — fix .env before running recon[/red]")
+            return 1
+
+        if args.recon_page_id is not None:
+            output_dir.mkdir(parents=True, exist_ok=True)
+            try:
+                result = await dump_page_metadata(
+                    client=client,
+                    page_id=args.recon_page_id,
+                    output_dir=output_dir,
+                )
+            except Exception as e:  # noqa: BLE001
+                console.print(
+                    f"[red]Recon failed for page {args.recon_page_id}:[/red] {e}"
+                )
+                return 1
+            console.print(f"[green]Recon complete[/green] for {result.title!r}")
+            console.print(f"  raw JSON: [cyan]{result.raw_path}[/cyan]")
+            console.print(
+                f"  populated expansions: "
+                f"[bold]{len(result.populated_expansions)}[/bold] / "
+                f"{result.total_requested}"
+            )
+            if result.empty_expansions:
+                preview = ", ".join(result.empty_expansions[:8])
+                more = (
+                    f" ... (+{len(result.empty_expansions) - 8} more)"
+                    if len(result.empty_expansions) > 8
+                    else ""
+                )
+                console.print(f"  [dim]empty expansions: {preview}{more}[/dim]")
+            return 0
+
+        if args.recon_space is not None:
+            console.print(
+                f"Walking space [bold]{args.recon_space}[/bold] into {output_dir} "
+                f"(force={args.force})"
+            )
+            walk_result = await walk_corpus_metadata(
+                client,
+                args.recon_space,
+                output_dir,
+                force_refresh=args.force,
+            )
+            fetched = len(walk_result["fetched"])
+            skipped = len(walk_result["skipped"])
+            n_errors = len(walk_result["errors"])
+            console.print(
+                f"  fetched: [green]{fetched}[/green]   "
+                f"skipped (up to date): [yellow]{skipped}[/yellow]   "
+                f"errors: [red]{n_errors}[/red]"
+            )
+            if n_errors:
+                for err in walk_result["errors"][:10]:
+                    console.print(
+                        f"    [red]x[/red] {err.get('page_id', '?')} "
+                        f"{err.get('title', '')}: {err.get('error', '')}"
+                    )
+                if n_errors > 10:
+                    console.print(f"    ... and {n_errors - 10} more")
+
+            distributions = aggregate_distributions(output_dir)
+            dist_path = output_dir / "distributions.json"
+            dist_path.write_text(
+                _json.dumps(distributions, indent=2, sort_keys=False),
+                encoding="utf-8",
+            )
+            console.print(f"[green]Wrote[/green] {dist_path}")
+
+            page_count = distributions["page_count"]
+            console.print(f"\n[bold]Presence rates across {page_count} pages[/bold]")
+            pres_table = Table(show_header=True, header_style="bold")
+            pres_table.add_column("Expansion", overflow="fold")
+            pres_table.add_column("Populated", justify="right")
+            pres_table.add_column("%", justify="right")
+            for exp in ALL_EXPANSIONS_V1:
+                rate = distributions["presence_rates"][exp]
+                pres_table.add_row(exp, str(rate["count"]), f"{rate['percentage']}%")
+            console.print(pres_table)
+
+            label_counts = distributions["value_samples"].get("metadata.labels", {})
+            if label_counts:
+                console.print("\n[bold]Distinct labels observed[/bold]")
+                label_table = Table(show_header=True, header_style="bold")
+                label_table.add_column("Label")
+                label_table.add_column("Pages", justify="right")
+                for name, count in sorted(
+                    label_counts.items(), key=lambda kv: (-kv[1], kv[0])
+                ):
+                    label_table.add_row(name, str(count))
+                console.print(label_table)
+            else:
+                console.print(
+                    "\n[yellow]No labels found on any page in this corpus.[/yellow]"
+                )
+            return 0 if n_errors == 0 else 1
+
+    console.print("[red]Pass --page-id or --space.[/red]")
+    return 2
 
 
 if __name__ == "__main__":

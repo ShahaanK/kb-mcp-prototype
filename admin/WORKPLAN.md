@@ -89,7 +89,8 @@
 - [❌] M7.T6 — Apply skip list to deployed env to exclude test pages (Shahaan) — abandoned, user prefers to keep test pages visible during build phase
 
 ### Milestone 8: External Asks (Option C) ⏳
-- [✅] M8.T1 — Identify SU's SSO identity provider (decision gate G1) (Aaron Starr) — **Entra ID confirmed 2026-05-14**; tenant ID and group claims config still pending
+- [✅] M8.T1 — Identify SU's SSO identity provider (decision gate G1) (Aaron Starr) — **Entra ID confirmed 2026-05-14**; tenant ID, group claims config, and custom role definitions still pending. **2026-05-19: SCIM migration in progress via Entra group membership + custom roles** (per Aaron); role names needed to 
+populate auth.py role_mappings before pilot
 - [⏳] M8.T2 — Obtain Aaron Starr's Fabric pipeline log schema (decision gate G2) (Aaron Starr) — asked in weekly status email 2026-05-14
 - [⏳] M8.T3 — Atlassian read-only service account creation (decision gate G3) (Atlassian admin) — **direction shifted to OAuth 2.0** per Aaron 2026-05-18; Atlassian unlikely to issue a service account because of per-user licensing
 - [⏳] M8.T4 — SU VM provisioning request (decision gate G4) (ITS infrastructure) — Aaron requesting; **sized at 2 vCPU / 4GB RAM / 100GB disk** (confirmed 2026-05-18); waiting on approval

@@ -46,3 +46,6 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# M13: metadata recon outputs with real names — internal only, never committed
+docs/internal/
